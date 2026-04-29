@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoFarm — Smart Agriculture IoT Dashboard</title>
+  <meta name="description" content="EcoFarm: ML-powered irrigation, UAV disease detection, and solar-powered IoT for precision agriculture.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fas fa-seedling"></i></div>
+      <div class="logo-text">
+        <h1>EcoFarm</h1>
+        <span class="logo-sub">Smart Agriculture</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" data-page="dashboard" id="nav-dashboard">
+        <i class="fas fa-th-large"></i><span>Dashboard</span>
+      </a>
+      <a class="nav-item" data-page="sensors" id="nav-sensors">
+        <i class="fas fa-microchip"></i><span>Sensor Nodes</span>
+      </a>
+      <a class="nav-item" data-page="irrigation" id="nav-irrigation">
+        <i class="fas fa-tint"></i><span>Smart Irrigation</span>
+      </a>
+      <a class="nav-item" data-page="disease" id="nav-disease">
+        <i class="fas fa-microscope"></i><span>Disease Detection</span>
+      </a>
+      <a class="nav-item" data-page="energy" id="nav-energy">
+        <i class="fas fa-solar-panel"></i><span>Energy Management</span>
+      </a>
+      <a class="nav-item" data-page="architecture" id="nav-architecture">
+        <i class="fas fa-project-diagram"></i><span>Architecture</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sim-badge"><i class="fas fa-play-circle"></i> Live Simulation</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+      <div class="topbar-left">
+        <span class="breadcrumb" id="breadcrumb">Dashboard</span>
+      </div>
+      <div class="topbar-center">
+        <div class="sim-clock">
+          <i class="fas fa-clock"></i>
+          <span id="simTime">--</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="status-dot online" id="connectionDot"></div>
+        <span class="status-text" id="connectionText">Connected</span>
+      </div>
+    </header>
+
+    <!-- PAGES -->
+    <div class="page-container">
+
+      <!-- ===== DASHBOARD ===== -->
+      <section class="page active" id="page-dashboard">
+        <div class="stats-row">
+          <div class="stat-card stat-green" id="stat-water">
+            <div class="stat-icon"><i class="fas fa-hand-holding-water"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="waterSaved">22%</span>
+              <span class="stat-label">Water Saved</span>
+            </div>
+          </div>
+          <div class="stat-card stat-blue" id="stat-disease">
+            <div class="stat-icon"><i class="fas fa-shield-virus"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="diseaseAcc">93%</span>
+              <span class="stat-label">Disease Accuracy</span>
+            </div>
+          </div>
+          <div class="stat-card stat-amber" id="stat-uptime">
+            <div class="stat-icon"><i class="fas fa-satellite-dish"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="nodeUptime">99.1%</span>
+              <span class="stat-label">Node Uptime</span>
+            </div>
+          </div>
+          <div class="stat-card stat-purple" id="stat-pump">
+            <div class="stat-icon"><i class="fas fa-water"></i></div>
+            <div class="stat-info">
+              <span class="stat-value" id="pumpCycles">0</span>
+              <span class="stat-label">Pump Cycles</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" id="card-moisture-chart">
+            <div class="card-header">
+              <h3><i class="fas fa-chart-area"></i> Soil Moisture — Real-time</h3>
+              <span class="badge badge-live"><i class="fas fa-circle pulse"></i> LIVE</span>
+            </div>
+            <div class="card-body chart-container">
+              <canvas id="chartMoisture"></canvas>
+            </div>
+          </div>
+          <div class="card" id="card-alerts">
+            <div class="card-header">
+              <h3><i class="fas fa-bell"></i> Activity Feed</h3>
+            </div>
+            <div class="card-body">
+              <div class="alert-list" id="alertList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4 mt">
+          <div class="mini-card" id="mini-node-1"><div class="mini-title"><span class="dot dot-green"></span> Node North</div><div class="mini-val" id="mn1">--</div></div>
+          <div class="mini-card" id="mini-node-2"><div class="mini-title"><span class="dot dot-green"></span> Node South</div><div class="mini-val" id="mn2">--</div></div>
+          <div class="mini-card" id="mini-node-3"><div class="mini-title"><span class="dot dot-green"></span> Node East</div><div class="mini-val" id="mn3">--</div></div>
+          <div class="mini-card" id="mini-node-4"><div class="mini-title"><span class="dot dot-green"></span> Node West</div><div class="mini-val" id="mn4">--</div></div>
+        </div>
+      </section>
+
+      <!-- ===== SENSORS ===== -->
+      <section class="page" id="page-sensors">
+        <div class="grid-2" id="sensorCards"></div>
+      </section>
+
+      <!-- ===== IRRIGATION ===== -->
+      <section class="page" id="page-irrigation">
+        <div class="grid-3-1">
+          <div>
+            <div class="card mb" id="card-prediction">
+              <div class="card-header"><h3><i class="fas fa-brain"></i> XGBoost Moisture Prediction</h3><span class="badge badge-ml">ML Model</span></div>
+              <div class="card-body chart-container"><canvas id="chartPrediction"></canvas></div>
+            </div>
+            <div class="card" id="card-water-stats">
+              <div class="card-header"><h3><i class="fas fa-tachometer-alt"></i> Water Consumption</h3></div>
+              <div class="card-body">
+                <div class="water-stats" id="waterStats"></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card mb" id="card-pump-ctrl">
+              <div class="card-header"><h3><i class="fas fa-cogs"></i> Pump Control</h3></div>
+              <div class="card-body center-content">
+                <div class="pump-visual" id="pumpVisual">
+                  <div class="pump-ring" id="pumpRing">
+                    <i class="fas fa-power-off"></i>
+                  </div>
+                  <div class="pump-status" id="pumpStatusText">OFF</div>
+                </div>
+                <div class="moisture-gauge">
+                  <div class="gauge-label">Current Moisture</div>
+                  <div class="gauge-bar"><div class="gauge-fill" id="moistureGauge"></div><div class="gauge-marker low" style="left:30%">θ<sub>low</sub></div><div class="gauge-marker high" style="left:50%">θ<sub>high</sub></div></div>
+                  <div class="gauge-val" id="moistureVal">--</div>
+                </div>
+                <div class="moisture-gauge mt">
+                  <div class="gauge-label">Predicted (60 min)</div>
+                  <div class="gauge-bar"><div class="gauge-fill predicted" id="predGauge"></div></div>
+                  <div class="gauge-val" id="predVal">--</div>
+                </div>
+                <div class="pump-btns mt">
+                  <button class="btn btn-on" id="btnPumpOn"><i class="fas fa-play"></i> Force ON</button>
+                  <button class="btn btn-off" id="btnPumpOff"><i class="fas fa-stop"></i> Force OFF</button>
+                </div>
+              </div>
+            </div>
+            <div class="card" id="card-decision-logic">
+              <div class="card-header"><h3><i class="fas fa-code-branch"></i> Decision Logic</h3></div>
+              <div class="card-body">
+                <div class="decision-box">
+                  <div class="rule"><span class="cond">IF</span> predicted &lt; <strong>30%</strong> → <span class="act pump-on">PUMP ON</span></div>
+                  <div class="rule"><span class="cond">IF</span> predicted ≥ <strong>50%</strong> → <span class="act pump-off">PUMP OFF</span></div>
+                  <div class="rule"><span class="cond">ELSE</span> → <span class="act hold">HOLD</span></div>
+                  <div class="rule-note">Hysteresis band prevents rapid cycling</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== DISEASE ===== -->
+      <section class="page" id="page-disease">
+        <div class="grid-2">
+          <div class="card" id="card-uav-scan">
+            <div class="card-header"><h3><i class="fas fa-helicopter"></i> UAV Scan Results</h3><span class="badge badge-uav">EcoFarm-Disease</span></div>
+            <div class="card-body">
+              <div class="field-grid" id="fieldGrid">
+                <div class="field-zone" data-zone="NW" id="zone-NW"><span class="zone-label">NW</span><span class="zone-status">--</span><span class="zone-conf">--</span></div>
+                <div class="field-zone" data-zone="NE" id="zone-NE"><span class="zone-label">NE</span><span class="zone-status">--</span><span class="zone-conf">--</span></div>
+                <div class="field-zone" data-zone="SW" id="zone-SW"><span class="zone-label">SW</span><span class="zone-status">--</span><span class="zone-conf">--</span></div>
+                <div class="field-zone" data-zone="SE" id="zone-SE"><span class="zone-label">SE</span><span class="zone-status">--</span><span class="zone-conf">--</span></div>
+              </div>
+              <div class="scan-history mt" id="scanHistory"></div>
+            </div>
+          </div>
+          <div>
+            <div class="card mb" id="card-fusion">
+              <div class="card-header"><h3><i class="fas fa-layer-group"></i> Late-Fusion Architecture</h3></div>
+              <div class="card-body">
+                <div class="fusion-diagram">
+                  <div class="fusion-branch">
+                    <div class="fusion-box img-branch"><i class="fas fa-camera"></i> UAV Image<br><small>ResNet-18 → 512-dim</small></div>
+                    <div class="fusion-arrow">↓</div>
+                  </div>
+                  <div class="fusion-concat">
+                    <div class="fusion-box concat-box"><i class="fas fa-link"></i> Concatenate<br><small>[v<sub>img</sub> ∥ v<sub>sns</sub>]</small></div>
+                  </div>
+                  <div class="fusion-branch">
+                    <div class="fusion-box sns-branch"><i class="fas fa-microchip"></i> Sensor Data<br><small>MLP → 16-dim</small></div>
+                    <div class="fusion-arrow">↓</div>
+                  </div>
+                  <div class="fusion-output">
+                    <div class="fusion-arrow">↓</div>
+                    <div class="fusion-box output-box"><i class="fas fa-check-circle"></i> Softmax<br><small>Healthy / Diseased</small></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card" id="card-confusion">
+              <div class="card-header"><h3><i class="fas fa-table"></i> Performance Metrics</h3></div>
+              <div class="card-body">
+                <table class="metrics-table">
+                  <thead><tr><th>Model</th><th>Acc.</th><th>Prec.</th><th>Recall</th><th>AUC</th></tr></thead>
+                  <tbody>
+                    <tr class="row-baseline"><td>Image-only ResNet-18</td><td>85%</td><td>0.84</td><td>0.86</td><td>0.91</td></tr>
+                    <tr class="row-ours"><td><strong>EcoFarm-Disease</strong></td><td><strong>93%</strong></td><td><strong>0.92</strong></td><td><strong>0.94</strong></td><td><strong>0.97</strong></td></tr>
+                  </tbody>
+                </table>
+                <h4 class="mt">Confusion Matrix (100 test samples)</h4>
+                <div class="confusion-matrix">
+                  <div class="cm-cell cm-header"></div><div class="cm-cell cm-header">Pred. Healthy</div><div class="cm-cell cm-header">Pred. Diseased</div>
+                  <div class="cm-cell cm-header">Act. Healthy</div><div class="cm-cell cm-tn">90</div><div class="cm-cell cm-fp">10</div>
+                  <div class="cm-cell cm-header">Act. Diseased</div><div class="cm-cell cm-fn">6</div><div class="cm-cell cm-tp">94</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ENERGY ===== -->
+      <section class="page" id="page-energy">
+        <div class="stats-row">
+          <div class="stat-card stat-amber"><div class="stat-icon"><i class="fas fa-bolt"></i></div><div class="stat-info"><span class="stat-value" id="avgPower">87 mW</span><span class="stat-label">Avg Power Draw</span></div></div>
+          <div class="stat-card stat-green"><div class="stat-icon"><i class="fas fa-sun"></i></div><div class="stat-info"><span class="stat-value" id="solarInput">1.6 W</span><span class="stat-label">Avg Solar Input</span></div></div>
+          <div class="stat-card stat-blue"><div class="stat-icon"><i class="fas fa-battery-three-quarters"></i></div><div class="stat-info"><span class="stat-value" id="minSoC">>80%</span><span class="stat-label">Min Battery SoC</span></div></div>
+          <div class="stat-card stat-purple"><div class="stat-icon"><i class="fas fa-clock"></i></div><div class="stat-info"><span class="stat-value">99.1%</span><span class="stat-label">Uptime (4 weeks)</span></div></div>
+        </div>
+        <div class="grid-2 mt" id="energyCards"></div>
+        <div class="card mt" id="card-duty-algo">
+          <div class="card-header"><h3><i class="fas fa-code"></i> Adaptive Duty-Cycle Algorithm</h3></div>
+          <div class="card-body"><pre class="code-block"><code>Parameters: T_base = 900s, V_high = 4.0V, V_low = 3.2V
+loop:
+  V_sol ← readSolarVoltage()
+  V_bat ← readBatteryVoltage()
+  if V_bat < V_low then
+    deepSleep(2 × T_base)     ← <span class="hl-red">conserve charge</span>
+    continue
+  end if
+  s ← readAllSensors()
+  transmitLoRa(s)
+  if V_sol > V_high then
+    sleep(T_base / 2)          ← <span class="hl-green">denser sampling in sun</span>
+  else
+    sleep(T_base)              ← <span class="hl-blue">normal interval</span>
+  end if
+end loop</code></pre></div>
+        </div>
+      </section>
+
+      <!-- ===== ARCHITECTURE ===== -->
+      <section class="page" id="page-architecture">
+        <div class="card">
+          <div class="card-header"><h3><i class="fas fa-sitemap"></i> EcoFarm Three-Tier Architecture</h3></div>
+          <div class="card-body">
+            <div class="arch-diagram">
+              <div class="arch-tier tier-cloud">
+                <div class="tier-label">Cloud / Application Tier</div>
+                <div class="tier-items">
+                  <div class="arch-box"><i class="fas fa-cloud"></i><span>Firebase / ThingSpeak</span></div>
+                  <div class="arch-box"><i class="fas fa-desktop"></i><span>Web Dashboard</span></div>
+                  <div class="arch-box"><i class="fas fa-mobile-alt"></i><span>Mobile Alerts</span></div>
+                  <div class="arch-box"><i class="fas fa-helicopter"></i><span>UAV Image Upload</span></div>
+                </div>
+              </div>
+              <div class="arch-connector"><div class="conn-line"></div><div class="conn-label">MQTT / TLS 1.3 • 4G LTE</div><div class="conn-line"></div></div>
+              <div class="arch-tier tier-edge">
+                <div class="tier-label">Edge Tier — ESP32 Gateway</div>
+                <div class="tier-items">
+                  <div class="arch-box"><i class="fas fa-brain"></i><span>XGBoost ML (EcoFarm-Irr)</span></div>
+                  <div class="arch-box"><i class="fas fa-filter"></i><span>Data Preprocessing</span></div>
+                  <div class="arch-box"><i class="fas fa-toggle-on"></i><span>Relay / Pump Control</span></div>
+                  <div class="arch-box"><i class="fas fa-network-wired"></i><span>LoRaWAN Gateway</span></div>
+                </div>
+              </div>
+              <div class="arch-connector"><div class="conn-line"></div><div class="conn-label">LoRaWAN • 868/915 MHz • SF9</div><div class="conn-line"></div></div>
+              <div class="arch-tier tier-sensor">
+                <div class="tier-label">Sensor Tier — Solar-Powered Nodes</div>
+                <div class="tier-items">
+                  <div class="arch-box"><i class="fas fa-tint"></i><span>Soil Moisture</span></div>
+                  <div class="arch-box"><i class="fas fa-thermometer-half"></i><span>DHT22 Temp/Humidity</span></div>
+                  <div class="arch-box"><i class="fas fa-sun"></i><span>LDR Light Sensor</span></div>
+                  <div class="arch-box"><i class="fas fa-flask"></i><span>Soil pH Probe</span></div>
+                  <div class="arch-box"><i class="fas fa-solar-panel"></i><span>2W Solar + 18650 Battery</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2 mt">
+          <div class="card">
+            <div class="card-header"><h3><i class="fas fa-list"></i> Hardware Bill of Materials</h3></div>
+            <div class="card-body">
+              <table class="metrics-table">
+                <thead><tr><th>Component</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>
+                <tbody>
+                  <tr><td>ESP32 Dev Board</td><td>5</td><td>$10</td><td>$50</td></tr>
+                  <tr><td>Capacitive Moisture Sensor</td><td>4</td><td>$5</td><td>$20</td></tr>
+                  <tr><td>DHT22 Temp/Humidity</td><td>4</td><td>$6</td><td>$24</td></tr>
+                  <tr><td>LDR + Soil pH Probe</td><td>4</td><td>$7</td><td>$28</td></tr>
+                  <tr><td>Solar Panel (5V, 2W)</td><td>4</td><td>$15</td><td>$60</td></tr>
+                  <tr><td>LoRa Module (SX1276)</td><td>5</td><td>$8</td><td>$40</td></tr>
+                  <tr><td>Agricultural Drone</td><td>1</td><td>$1500</td><td>$1500</td></tr>
+                  <tr><td>Multispectral Camera</td><td>1</td><td>$1200</td><td>$1200</td></tr>
+                  <tr class="row-ours"><td colspan="3"><strong>Total</strong></td><td><strong>$3,214</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3><i class="fas fa-exchange-alt"></i> Communication Stack</h3></div>
+            <div class="card-body">
+              <div class="comm-stack">
+                <div class="comm-item"><div class="comm-icon"><i class="fas fa-broadcast-tower"></i></div><div class="comm-info"><strong>LoRaWAN (OTAA)</strong><br>12 bytes/reading • SF9 • 1% duty cycle</div></div>
+                <div class="comm-item"><div class="comm-icon"><i class="fas fa-lock"></i></div><div class="comm-info"><strong>MQTT over TLS 1.3</strong><br>Edge → Cloud encrypted transport</div></div>
+                <div class="comm-item"><div class="comm-icon"><i class="fas fa-wifi"></i></div><div class="comm-info"><strong>Wi-Fi Upload</strong><br>UAV imagery on return from flight</div></div>
+                <div class="comm-item"><div class="comm-icon"><i class="fas fa-signal"></i></div><div class="comm-info"><strong>4G LTE Gateway</strong><br>Backup connectivity for remote sites</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
