@@ -13,7 +13,7 @@ app.use(express.json());
 // ============ SIMULATION ENGINE ============
 class EcoFarmSimulator {
   constructor() {
-    this.simTime = new Date(2026, 3, 29, 6, 0, 0); // Start at 6 AM
+    this.simTime = new Date(); // Start at current time
     this.tickCount = 0;
     this.nodes = [
       this.createNode(1, 'Node North', 'N', 42),
